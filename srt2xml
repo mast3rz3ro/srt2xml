@@ -1,0 +1,88 @@
+#!/bin/python
+from sys import argv
+
+
+def _srt_into_xml(input_file, output_file) -> None:
+	print('converting into xml...')
+	n, index, duration, text = 0, 0, 0, 0
+	try:
+		with open (input_file, 'r') as d:
+			output = open(output_file, 'w')
+			output.write("<?xml version='1.0' encoding='utf-8' ?>\n<resources>\n")
+			for x in d:
+				if index == 0:
+					index = x.rstrip('\n'); continue
+				elif duration == 0:
+					duration = x.rstrip('\n'); continue
+				elif text == 0:
+					text = x.rstrip('\n'); continue
+				output.write(f'\t<string name="{duration}">{text}</string>\n')
+				index, duration, text = 0, 0, 0
+				n += 1
+		output.write('</resources>\n')
+		output.close
+		print("total titles:", n)
+		print('wrote into:', output_file)
+		return(0)
+	except FileNotFoundError:
+		print('error passed file does not exist:', input_file)
+		return(2)
+	except Exception as e:
+		print('error:', e)
+		return(1)
+
+def _xml_into_srt(input_file, output_file) -> None:
+	print('converting into srt...')
+	n = 1
+	try:
+		with open (input_file, 'r') as d:
+			output = open(output_file, 'w')
+			for x in d:
+				if x.startswith('<?xml') or 'resources>' in x:
+					continue
+				output.write(f'{n}\n')
+				x = x.replace('\t<string name="', '', 1)
+				x = x.replace('">', '\n', 1)
+				x = x.replace('</string>', '\n', 1)
+				output.write(x)
+				n += 1
+			output.close
+			print("total titles:", n)
+			print('wrote into:', output_file)
+			return(0)
+	except Exception as e:
+		print('Error:', e)
+		return(1)
+
+
+def _main_handler() -> None:
+	if len(argv) == 2:
+		filename = argv[1]
+		output = 'default'
+	elif len(argv) == 3:
+		filename = argv[1]
+		output = argv[2]
+	else:
+		print('usage: srt2xml somefile.srt')
+		return(0)
+	try:
+		print("processing:", filename)
+		if filename.endswith('.srt'):
+			if output == 'default':
+				output = './output.xml'
+			_srt_into_xml(filename, output)
+		elif filename.endswith('.xml'):
+			if output == 'default':
+				output = './output.srt'
+			_xml_into_srt(filename, output)
+		else:
+			print('error the file passed is not SRT nor XML')
+			return(1)
+	except Exception as e:
+		print('Error:', e)
+		return(1)
+
+
+
+_main_handler()
+
